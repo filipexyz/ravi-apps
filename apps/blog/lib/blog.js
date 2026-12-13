@@ -7,7 +7,7 @@
 
 "use strict";
 
-var VERSION = "0.2.0";
+var VERSION = "0.2.1";
 
 // Characters XML 1.0 forbids, plus the C1 controls and the line separators
 // some parsers treat as line ends: dropped from everything the generator emits.

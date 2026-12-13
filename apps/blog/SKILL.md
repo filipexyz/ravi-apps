@@ -32,6 +32,16 @@ It renders the index, one page per post, the RSS feed and the stylesheet, and sh
 
 If `ravi blog ...` is refused as an alias in your turn, use `ravi apps run blog <operation> --execute --json -- <args>`.
 
+## Publishing from an agent or a thread
+
+- Write the post as a Markdown file in the posts folder, then run `publish`. The folder must be inside the working directory of the session that runs the command. Keep every post of the blog in that one folder: every publish renders the whole folder and replaces the route.
+- Reuse a post's file name (or `slug:`) to update it.
+- `GATEWAY_TIMEOUT` means the command may have run. Check `ravi pages published --json` before publishing again.
+- If the runtime reports the command as a background job, read its outcome with `ravi jobs show <id>`.
+- Reply with the URL of the published route, not with the generated files.
+
+The README next to this file has the install steps, limits and a table of common errors.
+
 ## What the app can do
 
 The generator runs inside Ravi's script sandbox: it cannot read anything but the posts folder Ravi hands it, and it cannot reach the network, the environment or other programs. The only thing it can do outside the sandbox is `ravi pages ship` with the files it rendered and the `--route`, `--title` and `--project` flags, under the grants of the agent that calls it. Reading the posts folder and the rendered files needs the calling agent's own right to read local files (`use:tool:Read`). It never changes a page's visibility: a public blog needs the operator to run `ravi pages visibility`.
