@@ -2,7 +2,7 @@
   "schema": "ravi.app/v1",
   "id": "blog",
   "name": "Blog",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A blog from Markdown posts: renders each post, the index and an RSS feed with its own theme, then publishes them as one Ravi Pages route.",
   "interfaces": {
     "cli": {
