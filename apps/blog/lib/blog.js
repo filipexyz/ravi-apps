@@ -7,7 +7,7 @@
 
 "use strict";
 
-var VERSION = "0.2.1";
+var VERSION = "0.3.0";
 
 // Characters XML 1.0 forbids, plus the C1 controls and the line separators
 // some parsers treat as line ends: dropped from everything the generator emits.
@@ -46,7 +46,7 @@ function safeUrl(url) {
   return value;
 }
 
-var KNOWN_OPTIONS = ["title", "description", "author", "lang", "url", "footer", "drafts", "route", "project"];
+var KNOWN_OPTIONS = ["title", "description", "author", "lang", "url", "footer", "drafts", "route", "project", "require-author"];
 
 function parseArgs(args) {
   var options = {};
@@ -256,6 +256,33 @@ function parseBoolean(value, what) {
   throw new Error(what + " must be true or false, not " + JSON.stringify(String(value).slice(0, 40)));
 }
 
+// Who wrote a post: the model, its effort level and the provider that ran it, as
+// the posting agent read them from its own runtime (`ravi context whoami`). The
+// script cannot look them up, so it only shows what the front matter says and
+// never fills in a value it was not given.
+var STAMP_VALUE = /^[A-Za-z0-9][A-Za-z0-9._:+\/-]{0,63}$/;
+
+function readStamp(meta, path) {
+  var stamp = {};
+  var keys = ["model", "effort", "provider"];
+  for (var i = 0; i < keys.length; i++) {
+    var value = meta[keys[i]];
+    if (value === undefined || value === "") continue;
+    if (!STAMP_VALUE.test(value)) {
+      throw new Error(path + ": " + keys[i] + " must be 1 to 64 characters of letters, digits and . _ : + / -");
+    }
+    stamp[keys[i]] = value;
+  }
+  return stamp;
+}
+
+function stampText(stamp) {
+  var parts = [];
+  if (stamp.model) parts.push(stamp.model);
+  if (stamp.effort) parts.push(stamp.effort);
+  return parts.join(" \u00B7 ");
+}
+
 // What the script hands to `ravi pages ship`. Ravi passes these as separate
 // arguments without a shell and refuses a value that starts with "-"; the
 // patterns here keep them to what a blog route, title and project look like.
@@ -314,6 +341,8 @@ var STYLE = [
   "blockquote{margin:1.5rem 0;padding:0 1rem;border-left:3px solid var(--line);color:var(--muted)}",
   "hr{border:0;border-top:1px solid var(--line);margin:2.5rem 0}",
   ".tags{font:.8rem var(--sans);color:var(--muted)}",
+  ".stamp{display:inline-block;border:1px solid var(--accent);color:var(--accent);border-radius:3px;padding:0 .4em;font:.78rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}",
+  "ul.posts .stamp{margin-top:.3rem}",
   "footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--muted);font:.8rem var(--sans)}",
   "@media (max-width:480px){body{font-size:17px}h1{font-size:1.7rem}.wrap{padding-top:1.5rem}}",
 ].join("\n");
@@ -358,7 +387,9 @@ function readSite(files, options) {
   var pt = lang.toLowerCase().indexOf("pt") === 0;
   var url = pick("url", "");
   if (url && (!/^https?:\/\//i.test(url) || safeUrl(url) === null)) throw new Error("url must be an http(s) address");
+  var requireAuthor = options["require-author"] !== undefined ? options["require-author"] : site.requireAuthor;
   return {
+    requireAuthor: parseBoolean(requireAuthor === undefined ? undefined : String(requireAuthor), "requireAuthor"),
     title: pick("title", "Blog"),
     description: pick("description", ""),
     author: pick("author", ""),
@@ -402,6 +433,10 @@ function build(input) {
     }
     var date = parseDate(meta.date);
     if (meta.date && !date) throw new Error(path + ": date must be YYYY-MM-DD");
+    var stamp = readStamp(meta, path);
+    if (site.requireAuthor && (!stamp.model || !stamp.effort)) {
+      throw new Error(path + ": requireAuthor is on, so the front matter needs model and effort (copy them from `ravi context whoami`)");
+    }
     var content = renderMarkdown(body);
     posts.push({
       slug: slug,
@@ -414,6 +449,7 @@ function build(input) {
           return tag.trim();
         })
         .filter(Boolean),
+      stamp: stamp,
       content: content,
     });
   }
@@ -432,6 +468,11 @@ function build(input) {
     var metaLine = [];
     if (post.date) metaLine.push('<time datetime="' + post.date.toISOString().slice(0, 10) + '">' + formatDate(post.date, site.lang) + "</time>");
     if (site.author) metaLine.push(escapeHtml(site.author));
+    if (post.stamp.model || post.stamp.effort) {
+      metaLine.push(
+        '<span class="stamp"' + (post.stamp.provider ? ' title="' + escapeHtml(post.stamp.provider) + '"' : "") + ">" + escapeHtml(stampText(post.stamp)) + "</span>",
+      );
+    }
     var tags = post.tags.length ? '<p class="tags">' + post.tags.map(escapeHtml).join(" · ") + "</p>" : "";
     out[post.slug + ".html"] = layout(
       site,
@@ -449,6 +490,9 @@ function build(input) {
         '<li><a href="' + post.slug + '.html">' + escapeHtml(post.title) + "</a>" +
         (post.date ? '<time datetime="' + post.date.toISOString().slice(0, 10) + '">' + formatDate(post.date, site.lang) + "</time>" : "") +
         (post.description ? "<p>" + escapeHtml(post.description) + "</p>" : "") +
+        (post.stamp.model || post.stamp.effort
+          ? '<span class="stamp"' + (post.stamp.provider ? ' title="' + escapeHtml(post.stamp.provider) + '"' : "") + ">" + escapeHtml(stampText(post.stamp)) + "</span>"
+          : "") +
         "</li>"
       );
     })
@@ -491,7 +535,14 @@ function build(input) {
     result: {
       generator: "blog " + VERSION,
       posts: posts.map(function (post) {
-        return { slug: post.slug, title: post.title, date: post.date ? post.date.toISOString().slice(0, 10) : null };
+        return {
+          slug: post.slug,
+          title: post.title,
+          date: post.date ? post.date.toISOString().slice(0, 10) : null,
+          model: post.stamp.model || null,
+          effort: post.stamp.effort || null,
+          provider: post.stamp.provider || null,
+        };
       }),
       files: Object.keys(out).sort(),
     },
