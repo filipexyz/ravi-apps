@@ -387,17 +387,16 @@ function readSite(files, options) {
   var pt = lang.toLowerCase().indexOf("pt") === 0;
   var url = pick("url", "");
   if (url && (!/^https?:\/\//i.test(url) || safeUrl(url) === null)) throw new Error("url must be an http(s) address");
-  var requireAuthor = options["require-author"] !== undefined ? options["require-author"] : site.requireAuthor;
+  var fromFlag = options["require-author"] !== undefined;
+  var requireAuthor = fromFlag ? options["require-author"] : site.requireAuthor;
+  var requireLabel = fromFlag ? "--require-author" : "requireAuthor";
   // An empty value is a mistake, not "false": `--require-author=` (a variable that
   // expanded to nothing) must not quietly switch the rule off.
   if (typeof requireAuthor === "string" && !requireAuthor.trim()) {
-    throw new Error(
-      (options["require-author"] !== undefined ? "--require-author" : "requireAuthor") +
-        " must be true or false, not empty (write false to turn the rule off)",
-    );
+    throw new Error(requireLabel + " must be true or false, not empty (write false to turn the rule off)");
   }
   return {
-    requireAuthor: parseBoolean(requireAuthor === undefined ? undefined : String(requireAuthor), "requireAuthor"),
+    requireAuthor: parseBoolean(requireAuthor === undefined ? undefined : String(requireAuthor), requireLabel),
     title: pick("title", "Blog"),
     description: pick("description", ""),
     author: pick("author", ""),

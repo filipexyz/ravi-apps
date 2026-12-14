@@ -58,7 +58,7 @@
       "mutating": true,
       "permission": "blog:write",
       "help": {
-        "usage": "ravi blog publish --posts <folder> [--route /blog] [--project <project>] [site flags]",
+        "usage": "ravi blog publish --posts <folder> [--route /blog] [--project <project>] [site flags] [--require-author true]",
         "summary": "Render the site and publish it as one route of the project's Ravi Page (default /blog).",
         "examples": [
           "ravi apps run blog publish --execute -- --posts posts --title \"Notas\""
@@ -68,7 +68,8 @@
             "title": "Rules",
             "lines": [
               "Publishing is a write: the router asks for --execute.",
-              "Every publish renders every post again, so the index and the feed always match the folder. A folder with no posts is refused instead of emptying the blog.",
+              "--require-author true (or requireAuthor in site.json) refuses the publish when a published post lacks model or effort in its front matter; drafts are exempt. Nothing is shipped when it refuses.",
+    "Every publish renders every post again, so the index and the feed always match the folder. A folder with no posts is refused instead of emptying the blog.",
               "--route is a path below the project home (default /blog); the home / is refused. Posts land at <route>/<slug>.html.",
               "The script can only pass --route, --title and --project to ravi pages ship; the route keeps the project's visibility, which only the operator changes with ravi pages visibility."
             ]
