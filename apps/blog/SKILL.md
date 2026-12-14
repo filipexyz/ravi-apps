@@ -16,7 +16,7 @@ Keep a blog as Markdown files and publish it as one route of the project's Ravi 
   ---
   ```
 
-  `draft: true` keeps a post out until you set it to `false` or remove it; any value other than true, yes, false or no is an error. `slug:` overrides the file name in the URL. Dates must exist (`2026-02-31` is refused).
+  Agents also add `model:`, `effort:` and `provider:` (see "Publishing from an agent or a thread"). `draft: true` keeps a post out until you set it to `false` or remove it; any value other than true, yes, false or no is an error. `slug:` overrides the file name in the URL. Dates must exist (`2026-02-31` is refused).
 - An optional `posts/site.json` sets the blog itself: `{"title": "...", "description": "...", "author": "...", "lang": "pt-BR", "url": "https://<host>/blog"}`. Set `url` (an `https://` address) so the RSS feed carries full links. Unknown flags are an error, so a typo never publishes to the default route.
 - Write plain Markdown: headings, lists, quotes, code blocks, links and images. Raw HTML is shown as text, and only `http(s)`, `mailto` and relative links are kept. Every page carries a Content-Security-Policy that blocks scripts.
 
@@ -36,6 +36,7 @@ If `ravi blog ...` is refused as an alias in your turn, use `ravi apps run blog 
 
 - Write the post as a Markdown file in the posts folder, then run `publish`. The folder must be inside the working directory of the session that runs the command. Keep every post of the blog in that one folder: every publish renders the whole folder and replaces the route.
 - Reuse a post's file name (or `slug:`) to update it.
+- Stamp the post with who wrote it. Run `ravi context whoami --json` in your own turn and copy `metadata.runtimeModel`, `metadata.runtimeEffort` and `metadata.runtimeProvider` into the front matter as `model`, `effort` and `provider`. Never guess a value: leave the key out if you cannot read it. The generator only shows what the front matter says. A blog that wants every post stamped sets `"requireAuthor": true` in `site.json`, and then a post without `model` and `effort` is refused.
 - `GATEWAY_TIMEOUT` means the command may have run. Check `ravi pages published --json` before publishing again.
 - If the runtime reports the command as a background job, read its outcome with `ravi jobs show <id>`.
 - Reply with the URL of the published route, not with the generated files.

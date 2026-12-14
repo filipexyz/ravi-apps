@@ -54,7 +54,7 @@ ravi apps show blog         # the manifest as installed
    - with two items
    ```
 
-2. Optional: `posts/site.json` names the blog itself.
+2. Optional: `posts/site.json` names the blog itself (keys: `title`, `description`, `author`, `lang`, `url`, `footer`, `requireAuthor`).
 
    ```json
    {
@@ -93,6 +93,23 @@ An agent publishes with the same two steps a person does: write the post as a Ma
 - The folder must be **inside the working directory of the session that runs the command**, with no symbolic links. Check where that session runs before choosing the folder, and keep every post of the blog in that one folder.
 - One file per post. Reuse the same file name (or the same `slug:` in the front matter) to update a post: every publish renders the **whole folder** again, so the index and the feed always match it, and the route is replaced as a whole. A folder with no posts is refused rather than emptying the blog.
 - Two publishes that overlap can ship different snapshots of the folder, and the later one wins. If a post is missing after a publish, publish again.
+- Stamp the post with the model, effort and provider that wrote it. The generator cannot look them up (the sandbox has no access to Ravi), so the agent reads them from its own runtime (the command needs the agent's own right to read its context, `read:context:whoami`; this app does not ask for it) and writes them into the front matter:
+
+  ```bash
+  ravi context whoami --json     # metadata.runtimeModel, metadata.runtimeEffort, metadata.runtimeProvider
+  ```
+
+  ```markdown
+  ---
+  title: Weekly notes
+  date: 2026-01-15
+  model: sonnet
+  effort: high
+  provider: claude
+  ---
+  ```
+
+  The post page and the index show `model · effort` as a small badge (the provider is the hover text). Values are shown exactly as written, limited to 1 to 64 letters, digits and `. _ : + / -`, and the first character must be a letter or digit (ASCII only). Never invent a value: leave the key out when you cannot read it. To make the stamp required by the generator (the agent still writes the values itself, and the generator cannot check them), put `"requireAuthor": true` in `site.json` (or pass `--require-author true`): a post without `model` and `effort` then fails the publish with a message naming the file, and nothing is shipped. Drafts are exempt, also when `--drafts true` previews them.
 - A successful `pages ship` also arms (or reuses) a page-comment trigger for the agent that published, filtered to that page. From a Slack thread it wakes the thread's parent session, not the thread, so the thread can still close.
 - A long command can be moved to a background job by the agent's runtime. If yours reports the command as detached, read the outcome with `ravi jobs show <id>` or `ravi jobs tail <id>`.
 - `GATEWAY_TIMEOUT` means the command **may have run**. Do not repeat it blindly: check what is live first, then publish again only if the post is not there.
@@ -158,6 +175,9 @@ A blog with more than 497 posts, or more than 4 MiB of Markdown, does not fit in
 | `two posts use the slug ...` | Two files (or `slug:` values) resolve to the same URL. | Give one of them another file name or `slug:`. |
 | `date must be YYYY-MM-DD` | The date does not exist (`2026-02-31`) or has another format. | Fix the front matter. |
 | `draft must be true or false` | Any value other than `true`, `yes`, `false` or `no`. | Fix the front matter. |
+| `<file>: model must be 1 to 64 characters of letters, digits and . _ : + / -, starting with a letter or digit` (same for `effort`, `provider`) | The stamp has a space, quote, angle bracket, a leading `.`, `-` or other symbol, a non-ASCII character, or is too long. | Write the value as the runtime reports it. |
+| `<file>: requireAuthor is on, so the front matter needs model and effort ...` | `requireAuthor` is set and the post has no stamp. | Add `model:` and `effort:` from `ravi context whoami --json`, or turn `requireAuthor` off. |
+| `--require-author must be true or false, not empty` (or `requireAuthor ...` for `site.json`) | The value is empty, usually a shell variable that expanded to nothing. | Write `true` or `false`. An empty value is refused so it cannot silently turn the rule off. |
 | `--route must be a path such as /blog ...` | A route with capitals, spaces, or `/` alone. | Use something like `/blog` or `/notes`. |
 | The refusal mentions a file read | The calling agent lacks `use:tool:Read`. | Grant it to that agent (an operator decision). |
 | The blog is published but others cannot see it | Routes are private by default. | See [Privacy](#privacy). |
@@ -172,7 +192,7 @@ The maintainer runs a larger build of a blog for their own Ravi. It is **not** t
 | What runs | JavaScript in the script sandbox | A separate runtime (`bun`) with the operator's authority |
 | Where posts live | A folder of Markdown you own | A copy of each post kept in the app's own state, with a revision counter |
 | Markdown to HTML | Built in | Delegated to another local app |
-| Author stamp (model, provider, effort) | Not in this version | On every post, read from the session that published |
+| Author stamp (model, effort, provider) | Written into each post's front matter by the agent (from `ravi context whoami`) and shown as a badge; the generator cannot check it | Read by the program itself from the session that publishes, and the publish fails when it cannot resolve them |
 | Home page | Plain index of posts | Index plus a work queue and a weekly progress section built from other tools |
 | Pages | One route | One private page per post plus an archive scheme for very large indexes |
 | Permissions | `mutate:pages:ship`, `use:tool:Read` | Broader: it also reads session, thread and decision data |

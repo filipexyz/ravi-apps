@@ -2,7 +2,7 @@
   "schema": "ravi.app/v1",
   "id": "blog",
   "name": "Blog",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "A blog from Markdown posts: renders each post, the index and an RSS feed with its own theme, then publishes them as one Ravi Pages route.",
   "interfaces": {
     "cli": {
@@ -26,14 +26,14 @@
       "mutating": false,
       "permission": "blog:read",
       "help": {
-        "usage": "ravi blog build --posts <folder> [--title <t>] [--description <d>] [--author <a>] [--lang pt-BR] [--url <https url>] [--footer <f>] [--drafts true]",
+        "usage": "ravi blog build --posts <folder> [--title <t>] [--description <d>] [--author <a>] [--lang pt-BR] [--url <https url>] [--footer <f>] [--drafts true] [--require-author true]",
         "summary": "Render the site from the Markdown posts in <folder> and return the files, without publishing.",
         "sections": [
           {
             "title": "Posts",
             "lines": [
-              "One .md file per post, at the top of the folder (README.md, files starting with _ and subfolders are not posts). Optional front matter between --- lines: title, date (YYYY-MM-DD), description, tags (comma-separated), slug, draft (true or false).",
-              "An optional site.json in the folder sets title, description, author, lang, url and footer; flags win over it. Unknown flags are an error.",
+              "One .md file per post, at the top of the folder (README.md, files starting with _ and subfolders are not posts). Optional front matter between --- lines: title, date (YYYY-MM-DD), description, tags (comma-separated), slug, draft (true or false), and the author stamp model, effort and provider (shown on the post and the index; model and effort are shown, provider is the hover text).",
+              "An optional site.json in the folder sets title, description, author, lang, url, footer and requireAuthor; flags win over it. requireAuthor (or --require-author true) refuses any published post whose front matter lacks model or effort. Unknown flags are an error.",
               "The folder must be inside the working directory. Raw HTML in posts is shown as text, links may only be http(s), mailto or relative paths, and every page carries a policy that blocks scripts."
             ]
           }
@@ -58,7 +58,7 @@
       "mutating": true,
       "permission": "blog:write",
       "help": {
-        "usage": "ravi blog publish --posts <folder> [--route /blog] [--project <project>] [site flags]",
+        "usage": "ravi blog publish --posts <folder> [--route /blog] [--project <project>] [site flags] [--require-author true]",
         "summary": "Render the site and publish it as one route of the project's Ravi Page (default /blog).",
         "examples": [
           "ravi apps run blog publish --execute -- --posts posts --title \"Notas\""
@@ -68,7 +68,8 @@
             "title": "Rules",
             "lines": [
               "Publishing is a write: the router asks for --execute.",
-              "Every publish renders every post again, so the index and the feed always match the folder. A folder with no posts is refused instead of emptying the blog.",
+              "--require-author true (or requireAuthor in site.json) refuses the publish when a published post lacks model or effort in its front matter; drafts are exempt. Nothing is shipped when it refuses.",
+    "Every publish renders every post again, so the index and the feed always match the folder. A folder with no posts is refused instead of emptying the blog.",
               "--route is a path below the project home (default /blog); the home / is refused. Posts land at <route>/<slug>.html.",
               "The script can only pass --route, --title and --project to ravi pages ship; the route keeps the project's visibility, which only the operator changes with ravi pages visibility."
             ]
