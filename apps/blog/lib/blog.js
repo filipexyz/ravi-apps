@@ -426,7 +426,8 @@ function build(input) {
     sources++;
     var parsed = parseFrontMatter(files[path]);
     var meta = parsed.meta;
-    if (parseBoolean(meta.draft, path + ": draft") && !includeDrafts) continue;
+    var isDraft = parseBoolean(meta.draft, path + ": draft");
+    if (isDraft && !includeDrafts) continue;
     var base = path.replace(/^.*\//, "").replace(/\.(md|markdown)$/i, "");
     var slug = slugify(meta.slug || base);
     if (slug === "index" || slug === "feed" || slug === "style") slug = slug + "-post";
@@ -442,7 +443,7 @@ function build(input) {
     var date = parseDate(meta.date);
     if (meta.date && !date) throw new Error(path + ": date must be YYYY-MM-DD");
     var stamp = readStamp(meta, path);
-    if (site.requireAuthor && (!stamp.model || !stamp.effort)) {
+    if (site.requireAuthor && !isDraft && (!stamp.model || !stamp.effort)) {
       throw new Error(path + ": requireAuthor is on, so the front matter needs model and effort (copy them from `ravi context whoami`)");
     }
     var content = renderMarkdown(body);
